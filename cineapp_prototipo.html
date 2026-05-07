@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineApp – Prototipo Interactivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #E01020;
+    --red-dark: #A00010;
+    --bg: #0A0A0F;
+    --surface: #13131A;
+    --surface2: #1C1C26;
+    --text: #F0EEF8;
+    --muted: #888899;
+    --accent: #FFD700;
+    --green: #22C55E;
+    --radius: 14px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: #1a1a2e;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: 'DM Sans', sans-serif;
+    padding: 20px;
+  }
+
+  .wrapper {
+    display: flex;
+    gap: 40px;
+    align-items: flex-start;
+  }
+
+  .phone-frame {
+    width: 375px;
+    height: 812px;
+    background: #000;
+    border-radius: 50px;
+    padding: 14px;
+    box-shadow: 0 0 0 2px #333, 0 40px 80px rgba(0,0,0,0.8), inset 0 0 0 1px #222;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .phone-notch {
+    position: absolute;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120px;
+    height: 28px;
+    background: #000;
+    border-radius: 20px;
+    z-index: 100;
+  }
+
+  .phone-screen {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    border-radius: 38px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    height: 44px;
+    background: transparent;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 24px 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    position: relative;
+    z-index: 50;
+  }
+
+  /* SCREEN */
+  .screen {
+    display: none;
+    width: 100%;
+    height: calc(100% - 44px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    position: absolute;
+    top: 44px;
+    left: 0;
+    background: var(--bg);
+    scroll-behavior: smooth;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+  .screen.active { display: block; }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 70px;
+    background: var(--surface);
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 10px 10px;
+    z-index: 200;
+  }
+
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 6px 14px;
+    border-radius: 12px;
+    transition: background 0.2s;
+    color: var(--muted);
+  }
+  .nav-item.active { color: var(--red); }
+  .nav-item svg { width: 20px; height: 20px; }
+  .nav-item span { font-size: 10px; font-weight: 500; }
+
+  /* ─── HOME SCREEN ─── */
+  .hero {
+    height: 280px;
+    background: linear-gradient(180deg, #1A0008 0%, #3D0010 50%, var(--bg) 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 60% 40%, rgba(224,16,32,0.3), transparent 60%);
+  }
+  .hero-content {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    right: 20px;
+  }
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .hero-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255,215,0,0.15);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-left: 6px;
+  }
+  .hero-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  .hero-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--red);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .btn-primary:active { transform: scale(0.97); background: var(--red-dark); }
+
+  .btn-outline {
+    background: rgba(255,255,255,0.1);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-outline:active { background: rgba(255,255,255,0.2); }
+
+  .section { padding: 18px 20px; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .section-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .see-all { font-size: 12px; color: var(--red); font-weight: 600; cursor: pointer; }
+
+  .search-bar {
+    margin: 0 20px 4px;
+    background: var(--surface);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .search-bar input {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    flex: 1;
+    outline: none;
+  }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  .movies-row {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .movies-row::-webkit-scrollbar { display: none; }
+
+  .movie-card {
+    flex-shrink: 0;
+    width: 110px;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .movie-card:active { transform: scale(0.95); }
+  .movie-poster {
+    width: 110px;
+    height: 155px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    position: relative;
+    overflow: hidden;
+  }
+  .movie-poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .movie-rating-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(4px);
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .movie-name { font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; margin-bottom: 2px; }
+  .movie-meta { font-size: 10px; color: var(--muted); }
+
+  .showtime-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.05);
+    transition: border-color 0.2s;
+  }
+  .showtime-card:active { border-color: var(--red); }
+  .showtime-thumb {
+    width: 48px;
+    height: 64px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .showtime-info { flex: 1; }
+  .showtime-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .showtime-detail { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .showtime-price { font-size: 11px; color: var(--green); font-weight: 600; }
+  .showtime-time {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    color: var(--red);
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  .see-all-btn {
+    display: block;
+    width: 100%;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: background 0.2s;
+    margin-top: 4px;
+  }
+  .see-all-btn:active { background: var(--surface2); }
+
+  .spacer { height: 80px; }
+
+  /* ─── CARTELERA SCREEN ─── */
+  .filter-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px;
+    overflow-x: auto;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex-shrink: 0;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-chip.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .billboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 0 20px;
+  }
+  .billboard-card {
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .billboard-card:active { transform: scale(0.97); }
+  .billboard-poster {
+    width: 100%;
+    aspect-ratio: 2/3;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    overflow: hidden;
+    position: relative;
+  }
+  .billboard-poster-inner {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* ─── MOVIE DETAIL ─── */
+  #screen-detail .hero {
+    height: 320px;
+  }
+  .back-btn {
+    position: absolute;
+    top: 54px;
+    left: 16px;
+    width: 36px;
+    height: 36px;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(8px);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 60;
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: background 0.2s;
+  }
+  .back-btn:active { background: rgba(0,0,0,0.8); }
+
+  .genre-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .genre-tag {
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+  }
+  .synopsis { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+  .info-row { display: flex; gap: 16px; margin-bottom: 20px; }
+  .info-item { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; background: var(--surface); border-radius: 10px; padding: 12px 8px; }
+  .info-value { font-size: 14px; font-weight: 700; color: var(--text); }
+  .info-label { font-size: 10px; color: var(--muted); text-align: center; }
+  .schedule-section { padding: 0 20px 20px; }
+  .schedule-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; }
+  .time-slot-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .time-slot {
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .time-slot:active, .time-slot.selected { background: var(--red); border-color: var(--red); }
+  .time-slot-time { font-size: 14px; font-weight: 700; color: var(--text); }
+  .time-slot-hall { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .time-slot.selected .time-slot-hall { color: rgba(255,255,255,0.7); }
+
+  /* ─── HORARIOS ─── */
+  .day-selector {
+    display: flex;
+    gap: 8px;
+    padding: 12px 20px;
+    overflow-x: auto;
+  }
+  .day-selector::-webkit-scrollbar { display: none; }
+  .day-chip {
+    flex-shrink: 0;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 8px 14px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+  }
+  .day-chip.active { background: var(--red); border-color: var(--red); }
+  .day-name { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .day-num { font-size: 16px; font-weight: 700; color: var(--text); }
+  .day-chip.active .day-name, .day-chip.active .day-num { color: #fff; }
+
+  .schedule-movie-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin: 0 20px 12px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .smc-header { padding: 14px; display: flex; gap: 12px; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .smc-thumb { width: 40px; height: 54px; border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+  .smc-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .smc-meta { font-size: 11px; color: var(--muted); }
+  .smc-times { padding: 12px 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .smc-slot {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .smc-slot:active { background: var(--red); }
+  .smc-slot-time { font-size: 13px; font-weight: 700; color: var(--text); }
+  .smc-slot-price { font-size: 10px; color: var(--green); }
+  .smc-slot-hall { font-size: 9px; color: var(--muted); }
+
+  /* ─── PERFIL ─── */
+  .profile-header {
+    background: linear-gradient(180deg, rgba(224,16,32,0.2) 0%, transparent 100%);
+    padding: 24px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--red), #FF6B6B);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    font-weight: 700;
+    color: #fff;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 1px;
+    border: 3px solid rgba(255,255,255,0.1);
+    margin-bottom: 4px;
+  }
+  .profile-name { font-size: 18px; font-weight: 700; color: var(--text); }
+  .profile-email { font-size: 12px; color: var(--muted); }
+  .logout-badge {
+    font-size: 11px;
+    color: var(--red);
+    cursor: pointer;
+    margin-top: 2px;
+    font-weight: 600;
+  }
+
+  .menu-list { padding: 0 20px; }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .menu-item:active { opacity: 0.7; }
+  .menu-icon {
+    width: 36px; height: 36px;
+    background: var(--surface2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .menu-text { flex: 1; font-size: 14px; color: var(--text); font-weight: 500; }
+  .menu-chevron { color: var(--muted); }
+
+  .stats-row { display: flex; gap: 12px; padding: 16px 20px; }
+  .stat-card { flex: 1; background: var(--surface); border-radius: 12px; padding: 14px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 700; color: var(--red); font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+  .stat-lbl { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  /* ─── SCREEN HEADERS ─── */
+  .screen-header {
+    padding: 16px 20px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .screen-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    color: var(--red);
+    letter-spacing: 2px;
+  }
+  .screen-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ─── LOGIN MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(6px);
+    z-index: 300;
+    align-items: flex-end;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-sheet {
+    width: 100%;
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 24px 36px;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 20px; }
+  .input-field {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px 16px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--red); }
+  .input-field::placeholder { color: var(--muted); }
+  .modal-close { position: absolute; top: 20px; right: 20px; cursor: pointer; color: var(--muted); font-size: 20px; }
+
+  /* TICKET CONFIRM */
+  .ticket-modal {
+    display: none;
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    backdrop-filter: blur(8px);
+    z-index: 400;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .ticket-modal.show { display: flex; }
+  .ticket-card {
+    background: var(--surface);
+    border-radius: 20px;
+    overflow: hidden;
+    width: 100%;
+    animation: popIn 0.3s ease;
+  }
+  @keyframes popIn {
+    from { transform: scale(0.8); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .ticket-top { background: var(--red); padding: 20px; text-align: center; }
+  .ticket-icon { font-size: 40px; margin-bottom: 8px; }
+  .ticket-heading { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 4px; }
+  .ticket-sub { font-size: 12px; color: rgba(255,255,255,0.8); }
+  .ticket-body { padding: 20px; }
+  .ticket-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .ticket-label { font-size: 12px; color: var(--muted); }
+  .ticket-val { font-size: 13px; font-weight: 600; color: var(--text); }
+  .ticket-code { text-align: center; padding: 16px; }
+  .ticket-barcode { background: var(--surface2); border-radius: 10px; padding: 12px; font-family: monospace; font-size: 13px; color: var(--muted); letter-spacing: 4px; margin-bottom: 8px; }
+  .ticket-ref { font-size: 10px; color: var(--muted); }
+
+  /* ─── GRADIENT BACKGROUNDS for movie posters ─── */
+  .grad-1 { background: linear-gradient(135deg, #1a1a3e, #4a1a6e, #8B1A9A); }
+  .grad-2 { background: linear-gradient(135deg, #0a2a1a, #0a4a2a, #1A6A3A); }
+  .grad-3 { background: linear-gradient(135deg, #1e0a0a, #4a0a0a, #8A1010); }
+  .grad-4 { background: linear-gradient(135deg, #0a1a3e, #0a2a6e, #0A3A9A); }
+  .grad-5 { background: linear-gradient(135deg, #1a1a0a, #3a3a0a, #5A4A00); }
+  .grad-6 { background: linear-gradient(135deg, #1a0a2a, #3a1a4a, #5A206A); }
+
+  .poster-text {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    color: rgba(255,255,255,0.9);
+    font-size: 14px;
+    text-align: center;
+    padding: 8px;
+    letter-spacing: 1px;
+    line-height: 1.2;
+  }
+  .poster-icon { font-size: 28px; margin-bottom: 6px; }
+
+  /* Notification */
+  .toast {
+    position: absolute;
+    top: 60px;
+    left: 20px;
+    right: 20px;
+    background: var(--green);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 500;
+    display: none;
+    animation: slideDown 0.3s ease;
+  }
+  .toast.show { display: block; }
+  @keyframes slideDown {
+    from { transform: translateY(-20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+<div class="phone-frame">
+  <div class="phone-notch"></div>
+  
+  <div class="phone-screen">
+    <!-- STATUS BAR -->
+    <div class="status-bar">
+      <span>12:30</span>
+      <span style="font-size:14px">▼▲</span>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast" id="toast">✓ Hora seleccionada con éxito</div>
+
+    <!-- ===== HOME SCREEN ===== -->
+    <div class="screen active" id="screen-home">
+      <div style="position:relative">
+        <div class="hero">
+          <div class="hero-bg"></div>
+          <div style="position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(135deg,#2a0010,#500020,#8B1030);opacity:0.5"></div>
+          <div class="hero-content">
+            <div>
+              <span class="hero-badge">🎬 ESTRENO</span>
+              <span class="hero-rating">★ 9.2</span>
+            </div>
+            <div class="hero-title">Dune:<br>Parte Dos</div>
+            <div class="hero-actions">
+              <button class="btn-primary" onclick="goToDetail('dune')">Ver horarios</button>
+              <button class="btn-outline">+ Info</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-header" style="padding-top:14px">
+          <span class="screen-logo">CINEAPP</span>
+          <svg width="22" height="22" fill="none" stroke="#888899" stroke-width="2" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        </div>
+
+        <div class="search-bar">
+          <svg width="16" height="16" fill="none" stroke="#888899" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" placeholder="Buscar película, género...">
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <span class="section-title">En Cartelera</span>
+            <span class="see-all" onclick="switchScreen('cartelera')">Ver todo</span>
+          </div>
+          <div class="movies-row">
+            <div class="movie-card" onclick="goToDetail('avengers')">
+              <div class="movie-poster grad-1">
+                <div class="poster-text"><div class="poster-icon">⚔️</div>AVENGERS<br>SECRET WARS</div>
+                <div class="movie-rating-badge">★ 8.4</div>
+              </div>
+              <div class="movie-name">Avengers: Secret Wars</div>
+              <div class="movie-meta">Acción · 2h 30m</div>
+            </div>
+            <div class="movie-card" onclick="goToDetail('origen')">
+              <div class="movie-poster grad-6">
+                <div class="poster-text"><div class="poster-icon">🌀</div>EL<br>ORIGEN</div>
+                <div class="movie-rating-badge">★ 9.1</div>
+              </div>
+              <div class="movie-name">El Origen</div>
+              <div class="movie-meta">Thriller · 2h 28m</div>
+            </div>
+            <div class="movie-card" onclick="goToDetail('avatar')">
+              <div class="movie-poster grad-2">
+                <div class="poster-text"><div class="poster-icon">🌊</div>AVATAR 3</div>
+                <div class="movie-rating-badge">★ 8.7</div>
+              </div>
+              <div class="movie-name">Avatar 3</div>
+              <div class="movie-meta">Sci-Fi · 3h 10m</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" style="padding-top:0">
+          <div class="section-header">
+            <span class="section-title">Horarios Próximos</span>
+            <span class="see-all" onclick="switchScreen('horarios')">Ver todos</span>
+          </div>
+          <div class="showtime-card" onclick="goToDetail('avengers')">
+            <div class="showtime-thumb grad-1"><div class="poster-text" style="font-size:9px">⚔️</div></div>
+            <div class="showtime-info">
+              <div class="showtime-title">Avengers: Secret Wars</div>
+              <div class="showtime-detail">Sala 3 · 3D</div>
+              <div class="showtime-price">S/ 18.00</div>
+            </div>
+            <div class="showtime-time">14:30</div>
+          </div>
+          <div class="showtime-card" onclick="goToDetail('origen')">
+            <div class="showtime-thumb grad-6"><div class="poster-text" style="font-size:9px">🌀</div></div>
+            <div class="showtime-info">
+              <div class="showtime-title">El Origen</div>
+              <div class="showtime-detail">Sala 1 · 2D</div>
+              <div class="showtime-price">S/ 15.00</div>
+            </div>
+            <div class="showtime-time">17:00</div>
+          </div>
+          <div class="showtime-card" onclick="goToDetail('dune')">
+            <div class="showtime-thumb grad-5"><div class="poster-text" style="font-size:9px">🏜️</div></div>
+            <div class="showtime-info">
+              <div class="showtime-title">Dune: Parte Dos</div>
+              <div class="showtime-detail">Sala 5 · IMAX</div>
+              <div class="showtime-price">S/ 22.00</div>
+            </div>
+            <div class="showtime-time">19:45</div>
+          </div>
+          <button class="see-all-btn" onclick="switchScreen('horarios')">Ver todos los horarios</button>
+        </div>
+
+        <div class="spacer"></div>
+      </div>
+    </div>
+
+    <!-- ===== CARTELERA SCREEN ===== -->
+    <div class="screen" id="screen-cartelera">
+      <div class="screen-header">
+        <span class="screen-title">Cartelera</span>
+        <svg width="20" height="20" fill="none" stroke="#888899" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      </div>
+      <div class="filter-row">
+        <div class="filter-chip active">Todas</div>
+        <div class="filter-chip" onclick="toggleFilter(this)">Acción</div>
+        <div class="filter-chip" onclick="toggleFilter(this)">Drama</div>
+        <div class="filter-chip" onclick="toggleFilter(this)">Sci-Fi</div>
+        <div class="filter-chip" onclick="toggleFilter(this)">Thriller</div>
+        <div class="filter-chip" onclick="toggleFilter(this)">Comedia</div>
+      </div>
+      <div class="billboard-grid" style="padding-bottom:20px">
+        <div class="billboard-card" onclick="goToDetail('avengers')">
+          <div class="billboard-poster grad-1"><div class="poster-text"><div class="poster-icon">⚔️</div>AVENGERS<br>SECRET WARS</div></div>
+          <div class="movie-name">Avengers: S.W.</div>
+          <div class="movie-meta">Acción · ★ 8.4</div>
+        </div>
+        <div class="billboard-card" onclick="goToDetail('dune')">
+          <div class="billboard-poster grad-5"><div class="poster-text"><div class="poster-icon">🏜️</div>DUNE<br>PARTE DOS</div></div>
+          <div class="movie-name">Dune: Parte Dos</div>
+          <div class="movie-meta">Sci-Fi · ★ 9.2</div>
+        </div>
+        <div class="billboard-card" onclick="goToDetail('origen')">
+          <div class="billboard-poster grad-6"><div class="poster-text"><div class="poster-icon">🌀</div>EL<br>ORIGEN</div></div>
+          <div class="movie-name">El Origen</div>
+          <div class="movie-meta">Thriller · ★ 9.1</div>
+        </div>
+        <div class="billboard-card" onclick="goToDetail('avatar')">
+          <div class="billboard-poster grad-2"><div class="poster-text"><div class="poster-icon">🌊</div>AVATAR 3</div></div>
+          <div class="movie-name">Avatar 3</div>
+          <div class="movie-meta">Sci-Fi · ★ 8.7</div>
+        </div>
+        <div class="billboard-card">
+          <div class="billboard-poster grad-3"><div class="poster-text"><div class="poster-icon">🔥</div>KRAVEN</div></div>
+          <div class="movie-name">Kraven</div>
+          <div class="movie-meta">Acción · ★ 7.2</div>
+        </div>
+        <div class="billboard-card">
+          <div class="billboard-poster grad-4"><div class="poster-text"><div class="poster-icon">🚀</div>INTERESTELAR 2</div></div>
+          <div class="movie-name">Interestelar 2</div>
+          <div class="movie-meta">Drama · ★ 8.9</div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- ===== HORARIOS SCREEN ===== -->
+    <div class="screen" id="screen-horarios">
+      <div class="screen-header">
+        <span class="screen-title">Horarios</span>
+      </div>
+      <div class="day-selector">
+        <div class="day-chip active"><div class="day-name">HOY</div><div class="day-num">07</div></div>
+        <div class="day-chip" onclick="toggleDay(this)"><div class="day-name">VIE</div><div class="day-num">08</div></div>
+        <div class="day-chip" onclick="toggleDay(this)"><div class="day-name">SÁB</div><div class="day-num">09</div></div>
+        <div class="day-chip" onclick="toggleDay(this)"><div class="day-name">DOM</div><div class="day-num">10</div></div>
+        <div class="day-chip" onclick="toggleDay(this)"><div class="day-name">LUN</div><div class="day-num">11</div></div>
+      </div>
+
+      <div class="schedule-movie-card">
+        <div class="smc-header">
+          <div class="smc-thumb grad-1"><div class="poster-text" style="font-size:8px">⚔️</div></div>
+          <div><div class="smc-title">Avengers: Secret Wars</div><div class="smc-meta">Acción · 2h 30m · Sala 3</div></div>
+        </div>
+        <div class="smc-times">
+          <div class="smc-slot" onclick="selectSlot(this,'Avengers','13:00','S/18')"><div class="smc-slot-time">13:00</div><div class="smc-slot-price">S/ 18.00</div><div class="smc-slot-hall">3D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Avengers','14:30','S/18')"><div class="smc-slot-time">14:30</div><div class="smc-slot-price">S/ 18.00</div><div class="smc-slot-hall">3D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Avengers','17:00','S/18')"><div class="smc-slot-time">17:00</div><div class="smc-slot-price">S/ 18.00</div><div class="smc-slot-hall">3D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Avengers','20:30','S/18')"><div class="smc-slot-time">20:30</div><div class="smc-slot-price">S/ 18.00</div><div class="smc-slot-hall">3D IMAX</div></div>
+        </div>
+      </div>
+
+      <div class="schedule-movie-card">
+        <div class="smc-header">
+          <div class="smc-thumb grad-5"><div class="poster-text" style="font-size:8px">🏜️</div></div>
+          <div><div class="smc-title">Dune: Parte Dos</div><div class="smc-meta">Sci-Fi · 2h 46m · Sala 5</div></div>
+        </div>
+        <div class="smc-times">
+          <div class="smc-slot" onclick="selectSlot(this,'Dune: Parte Dos','15:00','S/22')"><div class="smc-slot-time">15:00</div><div class="smc-slot-price">S/ 22.00</div><div class="smc-slot-hall">IMAX</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Dune: Parte Dos','19:45','S/22')"><div class="smc-slot-time">19:45</div><div class="smc-slot-price">S/ 22.00</div><div class="smc-slot-hall">IMAX</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Dune: Parte Dos','22:30','S/22')"><div class="smc-slot-time">22:30</div><div class="smc-slot-price">S/ 20.00</div><div class="smc-slot-hall">2D</div></div>
+        </div>
+      </div>
+
+      <div class="schedule-movie-card">
+        <div class="smc-header">
+          <div class="smc-thumb grad-6"><div class="poster-text" style="font-size:8px">🌀</div></div>
+          <div><div class="smc-title">El Origen</div><div class="smc-meta">Thriller · 2h 28m · Sala 1</div></div>
+        </div>
+        <div class="smc-times">
+          <div class="smc-slot" onclick="selectSlot(this,'El Origen','12:30','S/15')"><div class="smc-slot-time">12:30</div><div class="smc-slot-price">S/ 15.00</div><div class="smc-slot-hall">2D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'El Origen','17:00','S/15')"><div class="smc-slot-time">17:00</div><div class="smc-slot-price">S/ 15.00</div><div class="smc-slot-hall">2D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'El Origen','21:15','S/15')"><div class="smc-slot-time">21:15</div><div class="smc-slot-price">S/ 15.00</div><div class="smc-slot-hall">2D</div></div>
+        </div>
+      </div>
+
+      <div class="schedule-movie-card">
+        <div class="smc-header">
+          <div class="smc-thumb grad-2"><div class="poster-text" style="font-size:8px">🌊</div></div>
+          <div><div class="smc-title">Avatar 3</div><div class="smc-meta">Sci-Fi · 3h 10m · Sala 2</div></div>
+        </div>
+        <div class="smc-times">
+          <div class="smc-slot" onclick="selectSlot(this,'Avatar 3','11:00','S/20')"><div class="smc-slot-time">11:00</div><div class="smc-slot-price">S/ 20.00</div><div class="smc-slot-hall">3D</div></div>
+          <div class="smc-slot" onclick="selectSlot(this,'Avatar 3','16:30','S/20')"><div class="smc-slot-time">16:30</div><div class="smc-slot-price">S/ 20.00</div><div class="smc-slot-hall">3D</div></div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- ===== DETAIL SCREEN ===== -->
+    <div class="screen" id="screen-detail">
+      <div style="position:relative">
+        <div class="hero" id="detail-hero">
+          <div id="detail-bg" style="position:absolute;inset:0;opacity:0.6"></div>
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 0%,transparent 60%)"></div>
+          <div class="back-btn" onclick="goBack()">
+            <svg width="16" height="16" fill="none" stroke="#fff" stroke-width="2.5" viewBox="0 0 24 24"><path d="M19 12H5M5 12l7 7M5 12l7-7"/></svg>
+          </div>
+          <div class="hero-content">
+            <div id="detail-badges"></div>
+            <div class="hero-title" id="detail-title"></div>
+          </div>
+        </div>
+
+        <div class="section" style="padding-top:14px">
+          <div class="genre-tags" id="detail-genres"></div>
+          <div class="info-row" id="detail-info-row"></div>
+          <div class="synopsis" id="detail-synopsis"></div>
+        </div>
+
+        <div class="schedule-section">
+          <div class="schedule-title">Selecciona Horario</div>
+          <div class="time-slot-row" id="detail-slots"></div>
+        </div>
+
+        <div style="padding:0 20px 20px">
+          <button class="btn-primary" id="detail-buy-btn" onclick="showTicket()" style="width:100%;padding:16px;font-size:15px">
+            Comprar Entradas
+          </button>
+        </div>
+        <div class="spacer"></div>
+      </div>
+    </div>
+
+    <!-- ===== PERFIL SCREEN ===== -->
+    <div class="screen" id="screen-perfil">
+      <div class="profile-header">
+        <div class="avatar">RZ</div>
+        <div class="profile-name">Renzo Montoya</div>
+        <div class="profile-email">renzo.montoya@email.com</div>
+        <div class="logout-badge" onclick="showLoginModal()">Cerrar sesión →</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val">12</div><div class="stat-lbl">Películas vistas</div></div>
+        <div class="stat-card"><div class="stat-val">S/186</div><div class="stat-lbl">Gastado en cine</div></div>
+        <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">Por ver</div></div>
+      </div>
+
+      <div class="menu-list">
+        <div class="menu-item">
+          <div class="menu-icon">🎟️</div>
+          <div class="menu-text">Mis entradas</div>
+          <div class="menu-chevron">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">❤️</div>
+          <div class="menu-text">Películas favoritas</div>
+          <div class="menu-chevron">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">📍</div>
+          <div class="menu-text">Ubicación del cine</div>
+          <div class="menu-chevron">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">🔔</div>
+          <div class="menu-text">Notificaciones</div>
+          <div class="menu-chevron">›</div>
+        </div>
+        <div class="menu-item">
+          <div class="menu-icon">⚙️</div>
+          <div class="menu-text">Configuración</div>
+          <div class="menu-chevron">›</div>
+        </div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <div class="bottom-nav">
+      <div class="nav-item active" id="nav-home" onclick="switchScreen('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Inicio</span>
+      </div>
+      <div class="nav-item" id="nav-cartelera" onclick="switchScreen('cartelera')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        <span>Cartelera</span>
+      </div>
+      <div class="nav-item" id="nav-horarios" onclick="switchScreen('horarios')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>Horarios</span>
+      </div>
+      <div class="nav-item" id="nav-perfil" onclick="switchScreen('perfil')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Perfil</span>
+      </div>
+    </div>
+
+    <!-- LOGIN MODAL -->
+    <div class="modal-overlay" id="login-modal" onclick="closeModal()">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Inicia sesión</div>
+        <div class="modal-sub">Accede a tu cuenta para guardar preferencias</div>
+        <input class="input-field" type="email" placeholder="Correo electrónico">
+        <input class="input-field" type="password" placeholder="Contraseña">
+        <button class="btn-primary" onclick="closeModal()" style="width:100%;padding:15px;font-size:15px">Iniciar sesión</button>
+        <div style="text-align:center;margin-top:14px">
+          <span style="font-size:13px;color:var(--muted)">¿No tienes cuenta? </span>
+          <span style="font-size:13px;color:var(--red);font-weight:600;cursor:pointer">Regístrate</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TICKET MODAL -->
+    <div class="ticket-modal" id="ticket-modal">
+      <div class="ticket-card">
+        <div class="ticket-top">
+          <div class="ticket-icon">🎬</div>
+          <div class="ticket-heading">¡Reserva Confirmada!</div>
+          <div class="ticket-sub">Tu entrada ha sido generada exitosamente</div>
+        </div>
+        <div class="ticket-body">
+          <div class="ticket-row"><span class="ticket-label">Película</span><span class="ticket-val" id="ticket-movie">—</span></div>
+          <div class="ticket-row"><span class="ticket-label">Fecha</span><span class="ticket-val">Mié 07 Mayo 2026</span></div>
+          <div class="ticket-row"><span class="ticket-label">Hora</span><span class="ticket-val" id="ticket-time">—</span></div>
+          <div class="ticket-row"><span class="ticket-label">Sala</span><span class="ticket-val">Sala 3 – IMAX</span></div>
+          <div class="ticket-row"><span class="ticket-label">Precio</span><span class="ticket-val" id="ticket-price">—</span></div>
+        </div>
+        <div class="ticket-code">
+          <div class="ticket-barcode">CA-2026-00847</div>
+          <div class="ticket-ref">Presenta este código en la boletería</div>
+        </div>
+        <div style="padding:0 20px 20px">
+          <button class="btn-primary" onclick="closeTicket()" style="width:100%;padding:14px">Listo</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /phone-screen -->
+</div><!-- /phone-frame -->
+
+<!-- INSTRUCTIONS PANEL -->
+<div style="background:rgba(255,255,255,0.05);backdrop-filter:blur(10px);border-radius:20px;padding:24px;max-width:280px;border:1px solid rgba(255,255,255,0.1)">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:#E01020;letter-spacing:2px;margin-bottom:4px">CINEAPP</div>
+  <div style="font-size:11px;color:#888;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px">Prototipo Interactivo – IHC</div>
+  
+  <div style="font-size:13px;color:#aaa;line-height:1.6;margin-bottom:20px">
+    <strong style="color:#F0EEF8;display:block;margin-bottom:8px">🎯 Pantallas disponibles:</strong>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div onclick="switchScreen('home')" style="cursor:pointer;padding:8px 12px;background:rgba(224,16,32,0.1);border-radius:8px;border:1px solid rgba(224,16,32,0.2);color:#F0EEF8;font-size:12px;transition:background 0.2s" onmouseover="this.style.background='rgba(224,16,32,0.2)'" onmouseout="this.style.background='rgba(224,16,32,0.1)'">🏠 <strong>Inicio</strong> – Cartelera destacada</div>
+      <div onclick="switchScreen('cartelera')" style="cursor:pointer;padding:8px 12px;background:rgba(224,16,32,0.1);border-radius:8px;border:1px solid rgba(224,16,32,0.2);color:#F0EEF8;font-size:12px;transition:background 0.2s" onmouseover="this.style.background='rgba(224,16,32,0.2)'" onmouseout="this.style.background='rgba(224,16,32,0.1)'">🎬 <strong>Cartelera</strong> – Lista de películas</div>
+      <div onclick="switchScreen('horarios')" style="cursor:pointer;padding:8px 12px;background:rgba(224,16,32,0.1);border-radius:8px;border:1px solid rgba(224,16,32,0.2);color:#F0EEF8;font-size:12px;transition:background 0.2s" onmouseover="this.style.background='rgba(224,16,32,0.2)'" onmouseout="this.style.background='rgba(224,16,32,0.1)'">🕐 <strong>Horarios</strong> – Funciones del día</div>
+      <div onclick="switchScreen('perfil')" style="cursor:pointer;padding:8px 12px;background:rgba(224,16,32,0.1);border-radius:8px;border:1px solid rgba(224,16,32,0.2);color:#F0EEF8;font-size:12px;transition:background 0.2s" onmouseover="this.style.background='rgba(224,16,32,0.2)'" onmouseout="this.style.background='rgba(224,16,32,0.1)'">👤 <strong>Perfil</strong> – Cuenta del usuario</div>
+    </div>
+  </div>
+  
+  <div style="font-size:11px;color:#666;line-height:1.6;border-top:1px solid rgba(255,255,255,0.06);padding-top:14px">
+    <strong style="color:#aaa;display:block;margin-bottom:6px">📋 Flujo principal:</strong>
+    Inicio → Toca una película → Ver detalle → Seleccionar horario → Comprar entrada → Confirmación
+  </div>
+
+  <div style="margin-top:14px;font-size:10px;color:#555;line-height:1.5">
+    Universidad Católica de Santa María<br>
+    Ingeniería de Sistemas – IHC<br>
+    Práctica 8 · 2026
+  </div>
+</div>
+</div>
+
+<script>
+let currentScreen = 'home';
+let prevScreen = 'home';
+let selectedMovie = null;
+let selectedTime = null;
+
+const movies = {
+  avengers: {
+    title: 'Avengers: Secret Wars',
+    bg: 'grad-1',
+    bgColor: '#4a1a6e',
+    rating: '8.4',
+    genres: ['Acción', 'Aventura', 'Superhéroes'],
+    duration: '2h 30m',
+    year: '2026',
+    price: 'S/ 18.00',
+    synopsis: 'Los Vengadores se enfrentan a su mayor amenaza cuando el Consejo de Illuminati desencadena una guerra multiversal. Con realidades colisionando, héroes de distintas dimensiones deben unirse para salvar la existencia misma.',
+    slots: [
+      { time: '13:00', hall: 'Sala 3 · 3D', price: 'S/18' },
+      { time: '14:30', hall: 'Sala 3 · 3D', price: 'S/18' },
+      { time: '17:00', hall: 'Sala 5 · IMAX', price: 'S/22' },
+      { time: '20:30', hall: 'Sala 3 · 3D', price: 'S/18' },
+    ]
+  },
+  dune: {
+    title: 'Dune: Parte Dos',
+    bg: 'grad-5',
+    bgColor: '#5A4A00',
+    rating: '9.2',
+    genres: ['Sci-Fi', 'Épico', 'Drama'],
+    duration: '2h 46m',
+    year: '2026',
+    price: 'S/ 22.00',
+    synopsis: 'Paul Atreides se une a los Fremen y emprende un viaje espiritual para convertirse en Muad\'Dib mientras intenta prevenir el terrible futuro que solo él puede prever en el planeta Arrakis.',
+    slots: [
+      { time: '15:00', hall: 'Sala 5 · IMAX', price: 'S/22' },
+      { time: '19:45', hall: 'Sala 5 · IMAX', price: 'S/22' },
+      { time: '22:30', hall: 'Sala 2 · 2D', price: 'S/20' },
+    ]
+  },
+  origen: {
+    title: 'El Origen',
+    bg: 'grad-6',
+    bgColor: '#5A206A',
+    rating: '9.1',
+    genres: ['Thriller', 'Ciencia Ficción', 'Misterio'],
+    duration: '2h 28m',
+    year: '2026',
+    price: 'S/ 15.00',
+    synopsis: 'Un ladrón especializado en el arte de extraer información del subconsciente durante el estado de sueño recibe una última oportunidad para redimirse: en lugar de robar una idea, deberá plantarla.',
+    slots: [
+      { time: '12:30', hall: 'Sala 1 · 2D', price: 'S/15' },
+      { time: '17:00', hall: 'Sala 1 · 2D', price: 'S/15' },
+      { time: '21:15', hall: 'Sala 4 · 3D', price: 'S/17' },
+    ]
+  },
+  avatar: {
+    title: 'Avatar 3',
+    bg: 'grad-2',
+    bgColor: '#1A6A3A',
+    rating: '8.7',
+    genres: ['Sci-Fi', 'Aventura', 'Acción'],
+    duration: '3h 10m',
+    year: '2026',
+    price: 'S/ 20.00',
+    synopsis: 'Jake Sully y Neytiri continúan su lucha para proteger Pandora mientras nuevas amenazas se ciernen sobre el mundo de los Na\'vi, revelando secretos ancestrales del planeta sagrado.',
+    slots: [
+      { time: '11:00', hall: 'Sala 2 · 3D', price: 'S/20' },
+      { time: '16:30', hall: 'Sala 2 · 3D', price: 'S/20' },
+      { time: '20:00', hall: 'Sala 5 · IMAX', price: 'S/24' },
+    ]
+  }
+};
+
+function switchScreen(name) {
+  if (name === currentScreen) return;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const nav = document.getElementById('nav-' + name);
+  if (nav) nav.classList.add('active');
+  prevScreen = currentScreen;
+  currentScreen = name;
+}
+
+function goToDetail(movieId) {
+  const m = movies[movieId];
+  if (!m) return;
+  selectedMovie = m;
+  selectedTime = null;
+
+  document.getElementById('detail-title').textContent = m.title;
+  const bg = document.getElementById('detail-bg');
+  bg.className = '';
+  bg.classList.add(m.bg);
+  bg.style.opacity = '0.7';
+
+  document.getElementById('detail-badges').innerHTML = `
+    <span class="hero-badge">🎬 EN CARTELERA</span>
+    <span class="hero-rating">★ ${m.rating}</span>
+  `;
+
+  const genres = document.getElementById('detail-genres');
+  genres.innerHTML = m.genres.map(g => `<span class="genre-tag">${g}</span>`).join('');
+
+  document.getElementById('detail-info-row').innerHTML = `
+    <div class="info-item"><div class="info-value">${m.duration}</div><div class="info-label">Duración</div></div>
+    <div class="info-item"><div class="info-value">${m.year}</div><div class="info-label">Año</div></div>
+    <div class="info-item"><div class="info-value">+13</div><div class="info-label">Clasificación</div></div>
+    <div class="info-item"><div class="info-value">${m.rating}</div><div class="info-label">Calificación</div></div>
+  `;
+
+  document.getElementById('detail-synopsis').textContent = m.synopsis;
+
+  const slots = document.getElementById('detail-slots');
+  slots.innerHTML = m.slots.map(s => `
+    <div class="time-slot" onclick="selectDetailSlot(this,'${s.time}','${s.price}')">
+      <div class="time-slot-time">${s.time}</div>
+      <div class="time-slot-hall">${s.hall}</div>
+    </div>
+  `).join('');
+
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-detail').classList.add('active');
+  document.getElementById('screen-detail').scrollTop = 0;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  prevScreen = currentScreen;
+  currentScreen = 'detail';
+}
+
+function selectDetailSlot(el, time, price) {
+  document.querySelectorAll('.time-slot').forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedTime = { time, price };
+}
+
+function goBack() {
+  switchScreen(prevScreen === 'detail' ? 'home' : prevScreen);
+}
+
+function toggleFilter(el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function toggleDay(el) {
+  document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function selectSlot(el, movie, time, price) {
+  showToast('Hora ' + time + ' seleccionada para ' + movie);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = '✓ ' + msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showTicket() {
+  const movie = selectedMovie ? selectedMovie.title : 'Dune: Parte Dos';
+  const time = selectedTime ? selectedTime.time : '19:45';
+  const price = selectedTime ? selectedTime.price : 'S/22.00';
+  document.getElementById('ticket-movie').textContent = movie;
+  document.getElementById('ticket-time').textContent = time;
+  document.getElementById('ticket-price').textContent = price;
+  document.getElementById('ticket-modal').classList.add('show');
+}
+
+function closeTicket() {
+  document.getElementById('ticket-modal').classList.remove('show');
+  switchScreen('home');
+}
+
+function showLoginModal() {
+  document.getElementById('login-modal').classList.add('show');
+}
+
+function closeModal() {
+  document.getElementById('login-modal').classList.remove('show');
+}
+</script>
+</body>
+</html>
